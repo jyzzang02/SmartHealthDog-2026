@@ -496,6 +496,19 @@ const HealthCheckInputScreen = () => {
     }
   };
 
+  const showCertificateCameraGuide = () => {
+    if (pickerOpen.current || ocrRequest.current || deleteRequest.current) return;
+    Alert.alert('진단서 촬영 안내', '이미지를 선명하게 찍어주세요.', [
+      { text: '취소', style: 'cancel' },
+      {
+        text: '확인',
+        onPress: async () => {
+          if (navigation.isFocused()) await openCertificatePicker('camera');
+        },
+      },
+    ]);
+  };
+
   const handleSubmit = () => {
     if (ocrRequest.current || pickerOpen.current || deleteRequest.current) return;
     if (ocrSubmission.current && !ocrSubmission.current.completed && !ocrSubmission.current.failed) return;
@@ -645,7 +658,7 @@ const HealthCheckInputScreen = () => {
             </View>
           )}
           <View style={styles.certBtnRow}>
-            <TouchableOpacity style={styles.certBtn} disabled={ocrBusy || deletingOcr} accessibilityState={{ disabled: ocrBusy || deletingOcr }} onPress={() => openCertificatePicker('camera')}>
+            <TouchableOpacity style={styles.certBtn} disabled={ocrBusy || deletingOcr} accessibilityState={{ disabled: ocrBusy || deletingOcr }} onPress={showCertificateCameraGuide}>
               <Text style={styles.certBtnText}>촬영하기</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.certBtn} disabled={ocrBusy || deletingOcr} accessibilityState={{ disabled: ocrBusy || deletingOcr }} onPress={() => openCertificatePicker('album')}>

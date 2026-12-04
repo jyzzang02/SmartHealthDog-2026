@@ -1,7 +1,7 @@
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
-import { Alert, Text, TouchableOpacity } from 'react-native';
-import { launchImageLibrary } from 'react-native-image-picker';
+import { Alert, PermissionsAndroid, Text, TouchableOpacity } from 'react-native';
+import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import { deleteCertificateSubmission, requestCertificateOcr } from '../api/diagnosis';
 import HealthCheckInputScreen from './HealthCheckInputScreen';
 
@@ -24,7 +24,7 @@ jest.mock('../storage/certificateRecovery', () => ({
 jest.mock('../api/diagnosis', () => ({
   deleteCertificateSubmission: jest.fn(), requestCertificateOcr: jest.fn(), getCertificateOcrResult: jest.fn(),
 }));
-jest.mock('react-native-image-picker', () => ({ launchImageLibrary: jest.fn() }));
+jest.mock('react-native-image-picker', () => ({ launchCamera: jest.fn(), launchImageLibrary: jest.fn() }));
 
 let tree: renderer.ReactTestRenderer;
 const labels = () => tree.root.findAllByType(Text).map(node => node.props.children);
@@ -42,6 +42,30 @@ afterEach(() => {
   jest.useRealTimers();
   jest.resetAllMocks();
   jest.restoreAllMocks();
+});
+
+it('shows the camera guide before opening the camera', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  const permission = jest.spyOn(PermissionsAndroid, 'request')
+    .mockResolvedValue(PermissionsAndroid.RESULTS.GRANTED);
+  jest.mocked(launchCamera).mockResolvedValue({ didCancel: true });
+
+  act(() => { press('촬영하기'); });
+
+  expect(alert).toHaveBeenCalledWith('진단서 촬영 안내', '이미지를 선명하게 찍어주세요.', [
+    { text: '취소', style: 'cancel' },
+    { text: '확인', onPress: expect.any(Function) },
+  ]);
+  expect(permission).not.toHaveBeenCalled();
+  expect(launchCamera).not.toHaveBeenCalled();
+
+  const buttons = alert.mock.calls[0][2];
+  act(() => { buttons?.find(button => button.text === '취소')?.onPress?.(); });
+  expect(launchCamera).not.toHaveBeenCalled();
+
+  await act(async () => { await buttons?.find(button => button.text === '확인')?.onPress?.(); });
+  expect(launchCamera).toHaveBeenCalledTimes(1);
+  expect(requestCertificateOcr).not.toHaveBeenCalled();
 });
 
 it('waits for the upload receipt before deleting the exact server submission', async () => {
